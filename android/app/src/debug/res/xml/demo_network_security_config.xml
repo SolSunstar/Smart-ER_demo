@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Debug demonstration only: LAN address is configurable at build time.
+         Native monitor additionally validates private IPv4/loopback destinations. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
