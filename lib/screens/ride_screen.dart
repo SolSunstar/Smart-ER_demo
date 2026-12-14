@@ -35,7 +35,9 @@ class _RideScreenState extends State<RideScreen> {
   static const _url = String.fromEnvironment('DEMO_RELAY_URL',
     defaultValue: 'http://127.0.0.1:8765');
   late final _client = widget.client ?? http.Client();
-  static const _relayProtocol = 'phase6d-dispatch-v1';
+  // The APK, native notification service and relay must agree on the state schema.
+  // Reject an older relay rather than applying incompatible cancellation data.
+  static const _relayProtocol = 'phase7-demo-v1';
   bool _relayMismatch = false;
   final Map<String, ChatThread> _chats = {};
   final Map<String, String> _chatSignatures = {};
@@ -82,6 +84,8 @@ class _RideScreenState extends State<RideScreen> {
   bool get completed => isRider ? status(participant) == 'completed' : stage == 5;
   bool get driverCancelled => !isRider && _state?['driverCancellation'] != null;
   bool get recoveryArchived => _state?['recoveryArchived'] == true;
+  // Do not reveal a driver cancellation before the rider records their own
+  // participation decision. The relay enforces this independently of the UI.
   bool get participationPending => isRider && _state != null &&
     (_state!['participationPending'] == true ||
       (status(participant) == 'waiting' && rider(participant)['riderConfirmed'] != true));
@@ -103,6 +107,9 @@ class _RideScreenState extends State<RideScreen> {
     _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
   }
 
+  // Apply an authoritative relay snapshot, not a prediction from this phone.
+  // Reset trip-scoped UI state when a new token arrives; then synchronize BLE,
+  // messages, completion notices and submission reporting.
   void _apply(Map<String, dynamic> state) {
     if (!mounted || _closed || _returningHome) return;
     // Never display cancellation/ERH from an older or contradictory relay.
@@ -136,6 +143,8 @@ class _RideScreenState extends State<RideScreen> {
     _syncCompletions(state);
   }
 
+  // Completed rides are independent. Deduplicate both display and reporting
+  // so repeated polling cannot reopen a popup or submit the same event again.
   void _syncCompletions(Map<String, dynamic> state) {
     final records = RideCompletion.fromState(state, riderTokens: isRider
       ? [participant] : DemoRideRoster.riderNames.keys);
@@ -179,6 +188,8 @@ class _RideScreenState extends State<RideScreen> {
     }
   }
 
+  // Display one completion at a time. A final notice returns to the menu; an
+  // intermediate driver notice resumes navigation. The relay owns auto-reset.
   Future<void> _showNextCompletion() async {
     if (!mounted || _closed || _completionShowing || _completionQueue.isEmpty) return;
     _completionShowing = true;
@@ -272,6 +283,8 @@ class _RideScreenState extends State<RideScreen> {
   }
 
   // Serialize lifecycle changes so reset never leaves two radio services active.
+  // Serialize BLE startup and shutdown so a previous trip cannot keep scanning
+  // or advertising while the next trip begins. Only the eligible rider may connect.
   void _ensureBle() {
     final currentTrip = trip;
     if (currentTrip == null) return;
@@ -315,6 +328,8 @@ class _RideScreenState extends State<RideScreen> {
     _client.post(Uri.parse('$_url/$path'), headers: _headers, body: jsonEncode(body))
       .timeout(const Duration(seconds: 3));
 
+  // Polling also flushes locally completed BLE reports. Keep an unacknowledged
+  // report pending on transient network failure; the relay deduplicates retries.
   Future<void> _refresh() async {
     if (_busy || _closed || _returningHome) return;
     _busy = true;
@@ -350,6 +365,8 @@ class _RideScreenState extends State<RideScreen> {
     }
   }
 
+  // Guard against race conditions between an action and the next poll. The
+  // relay checks the trip token/revision again; participation is per rider.
   Future<void> _command(String action, {String? riderToken, String? cancellationReason}) async {
     if (!_online || _state == null || _closed) return;
     final expectedTrip = trip;
@@ -478,7 +495,7 @@ class _RideScreenState extends State<RideScreen> {
       thread: _thread(token),
       partnerName: token == DemoRideRoster.driverToken ? 'Alex M.' : DemoRideRoster.riderNames[token]!,
       quickReplies: isRider ? const ['I am at the pickup spot']
-          : const ['Yes, I am on my way.', 'I am running late.'],
+          : const ['On my way.', 'I am running late.'],
       sendRemote: (text) => _sendMessage(token, text, expectedTrip),
     )));
   }
@@ -503,8 +520,8 @@ class _RideScreenState extends State<RideScreen> {
       title: const Text('Cancel pickup?'),
       content: const Text('You are about to cancel your scheduled pickup. A voluntary cancellation does not automatically qualify for Emergency Ride Home.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go back')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm ride cancellation')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go Back')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm Ride Cancellation')),
       ],
     ));
     if (!mounted || confirmed != true) return;
@@ -515,6 +532,8 @@ class _RideScreenState extends State<RideScreen> {
     await _command('cancel_rider');
   }
 
+  // Driver emergencies can end the commute immediately. Completed passengers
+  // remain completed, and unanswered riders retain their confirmation prompt.
   Future<void> _cancelCommute() async {
     final expectedTrip = trip;
     final hasOnboard = DemoRideRoster.riderNames.keys.any((token) => status(token) == 'onboard');
@@ -524,9 +543,9 @@ class _RideScreenState extends State<RideScreen> {
         ? 'Park safely before ending an active ride. All affected passengers will be notified, and recovery options will be available. Completed rides will not be changed.'
         : 'Confirmed passengers will be notified of the cancellation. Unanswered passengers must confirm whether they intended to attend before seeing recovery options.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go back')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go Back')),
         FilledButton(style: FilledButton.styleFrom(backgroundColor: AppColors.emergency),
-          onPressed: () => Navigator.pop(context, true), child: const Text('Cancel commute')),
+          onPressed: () => Navigator.pop(context, true), child: const Text('Cancel Commute')),
       ],
     ));
     if (!mounted || confirmed != true) return;
@@ -549,7 +568,7 @@ class _RideScreenState extends State<RideScreen> {
       for (final entry in driverCancellationReasons.entries)
         SimpleDialogOption(onPressed: () => Navigator.pop(context, entry.key),
           child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(entry.value))),
-      SimpleDialogOption(onPressed: () => Navigator.pop(context), child: const Text('Go back')),
+      SimpleDialogOption(onPressed: () => Navigator.pop(context), child: const Text('Go Back')),
     ]));
 
   Future<void> _unablePickup(String token) async {
@@ -559,6 +578,8 @@ class _RideScreenState extends State<RideScreen> {
     await _command('unable_pickup', riderToken: token, cancellationReason: reason);
   }
 
+  // The rider opens ERH only for the current affected trip. Eligibility and
+  // destination/fare authorization are evaluated by the relay, not this screen.
   Future<void> _openErh() async {
     final expectedTrip = trip;
     if (!isRider || expectedTrip == null || !_online || participationPending ||
@@ -574,8 +595,8 @@ class _RideScreenState extends State<RideScreen> {
         title: const Text('Reset all phones?'),
         content: const Text('This will clear the riders’ previous recovery options. Only continue when the demonstration is ready to restart.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go back')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Reset all phones')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go Back')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Reset All Phones')),
         ],
       ));
       if (!mounted || confirmed != true) return;
@@ -589,8 +610,8 @@ class _RideScreenState extends State<RideScreen> {
       title: const Text('Finish recovery?'),
       content: const Text('Close the previous ride’s recovery screen and join the next demonstration?'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go back')),
-        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ready for next demo')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Go Back')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ready For Next Demo')),
       ],
     ));
     if (!mounted || confirmed != true || expectedTrip != trip) return;
@@ -606,10 +627,10 @@ class _RideScreenState extends State<RideScreen> {
     return _panel([
       Text('Message from $name', style: const TextStyle(fontWeight: FontWeight.bold)),
       Text(m['text'] as String),
-      if (!recoveryArchived) TextButton(onPressed: () => _openConversation(sender), child: const Text('Open messages')),
+      if (!recoveryArchived) TextButton(onPressed: () => _openConversation(sender), child: const Text('Open Messages')),
       if (!isRider && !driverCancelled && status(sender) == 'waiting') ...[
         OutlinedButton(onPressed: ready ? () => _quickMessage(sender, 'Yes, I am on my way.') : null,
-          child: const Text('Yes, I am on my way')),
+          child: const Text('Yes, on my way')),
         OutlinedButton(onPressed: ready ? () => _command('running_late', riderToken: sender) : null,
           child: const Text('I am running late')),
       ],
@@ -626,12 +647,8 @@ class _RideScreenState extends State<RideScreen> {
   ));
 
   Widget _driverPanel() {
-    final canSkip = stage >= 1 && stage <= 4 && (stage >= 3 || remaining > 5);
+    final canSkip = stage >= 1 && stage <= 4 && (stage >= 3 || remaining > 10);
     final target = stage >= 1 && stage <= 4 ? DemoJourney.names[stage] : '';
-    final nextNotice = (_state?['nextArrivalNotice'] as Map?)?.cast<String, dynamic>();
-    final noticeRider = nextNotice?['riderToken'] as String?;
-    final noticeName = DemoRideRoster.riderNames[noticeRider] ?? 'rider';
-    final noticeSeconds = nextNotice?['secondsUntilNotice'] as int? ?? 0;
     return _panel([
       Text(driverCancelled ? 'Commute cancelled' : stage == 0 ? 'Upcoming carpool' : allPickupsCancelled ? 'All riders cancelled' : stage == 5 ? 'Commute complete' : 'Next stop',
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
@@ -661,38 +678,34 @@ class _RideScreenState extends State<RideScreen> {
       if (stage == 0) ...[
         const Text('Starting from IKEA Vaughan. Beginning your commute asks unanswered riders to confirm their pickup. Confirmed riders receive departure updates.'),
         if (recoveryPending.isNotEmpty) const Text('Waiting for riders to finish recovery from the previous commute before starting another demo.'),
-        FilledButton(onPressed: ready && recoveryPending.isEmpty ? () => _command('begin') : null, child: const Text('Begin commute & request confirmations')),
+        FilledButton(onPressed: ready && recoveryPending.isEmpty ? () => _command('begin') : null, child: const Text('Begin Commute and Request Confirmations')),
       ],
       if (canCancelCommute) OutlinedButton(
         style: OutlinedButton.styleFrom(foregroundColor: AppColors.emergency),
-        onPressed: ready ? _cancelCommute : null, child: const Text('Cancel commute')),
+        onPressed: ready ? _cancelCommute : null, child: const Text('Cancel Commute')),
       if (stage == 5 && _state?['autoResetPending'] == true)
         const Text('The demo will reset automatically after the completion notices.'),
-      if (stage == 5) FilledButton(onPressed: () => Navigator.pop(context), child: const Text('End ride')),
+      if (stage == 5) FilledButton(onPressed: () => Navigator.pop(context), child: const Text('End Ride')),
       if (stage >= 1 && stage <= 4) ...[
         const Divider(),
         const Text('Demo controls', style: TextStyle(fontSize: 12)),
-        if (noticeRider != null) ...[
-          FilledButton(onPressed: ready && nextNotice?['canSkip'] == true
-              ? () => _command('skip_arrival_notice', riderToken: noticeRider) : null,
-            child: Text('Skip to $noticeName arrival alert (5s before)')),
-          if (nextNotice?['canSkip'] != true)
-            Text('Arrival alert in $noticeSeconds seconds. Wait for the rider notification.'),
-        ] else
-          FilledButton(onPressed: ready && canSkip ? () => _command('skip') : null,
-            child: Text(stage <= 2 ? 'Skip to next pickup (5s before)' : 'Skip to next drop-off')),
+        // One shortcut leaves time for the arrival notification before BLE pickup is enabled.
+        FilledButton(onPressed: ready && canSkip ? () => _command(stage <= 2 ? 'skip_next_pickup' : 'skip') : null,
+          child: Text(stage <= 2 ? 'Skip to Next Pick Up' : 'Skip to Next Drop-Off')),
         if (stage <= 2 && remaining <= 5)
           OutlinedButton(onPressed: ready ? () => _command('miss_pickup') : null,
-            child: const Text('Simulate missed pickup')),
+            child: const Text('Simulate Missed Pickup')),
         OutlinedButton(onPressed: ready && remaining > 5 && _state?['delayAvailable'] == true ? () => _command('delay') : null,
-          child: const Text('Simulate traffic delay +2 min')),
+          child: const Text('Simulate Traffic Delay +2 Min')),
       ],
       OutlinedButton(onPressed: ready ? _resetDemo : null,
-        child: const Text('Reset demo')),
+        child: const Text('Reset Demo')),
       if (_error != null) Text(_error!, style: const TextStyle(color: AppColors.emergency)),
     ]);
   }
 
+  // Render the rider’s individual state, including waiting, pickup, onboard,
+  // completed and recovery views. Never substitute the driver’s whole route.
   Widget _riderPanel() {
     if (participationPending) {
       return _panel([
@@ -700,8 +713,8 @@ class _RideScreenState extends State<RideScreen> {
         const SizedBox(height: 8),
         Text('Pickup: ${DemoJourney.names[DemoJourney.pickup(participant)]}'),
         const Text('Are you planning to be at your scheduled carpool pickup?'),
-        FilledButton(onPressed: ready ? () => _command('confirm_rider') : null, child: const Text("Yes, I'll be there")),
-        OutlinedButton(onPressed: ready ? _cancelPickup : null, child: const Text('No, cancel pickup')),
+        FilledButton(onPressed: ready ? () => _command('confirm_rider') : null, child: const Text("Yes, I'll Be There")),
+        OutlinedButton(onPressed: ready ? _cancelPickup : null, child: const Text('No, Cancel Pickup')),
         if (_error != null) Text(_error!, style: const TextStyle(color: AppColors.emergency)),
       ]);
     }
@@ -732,10 +745,10 @@ class _RideScreenState extends State<RideScreen> {
           Text(stage == 0
             ? 'Are you planning to be at your scheduled carpool pickup?'
             : pickupEta > 0 && pickupEta <= 300
-              ? 'Your driver is within five minutes of arrival. Please confirm you will be at the pickup spot.'
+              ? 'Your Carpool is almost at the Pick Up. Please confirm you will be at the pickup spot.'
               : 'Please confirm you will be at the pickup spot.'),
-          FilledButton(onPressed: ready ? () => _command('confirm_rider') : null, child: const Text("Yes, I'll be there")),
-          OutlinedButton(onPressed: ready ? _cancelPickup : null, child: const Text('No, cancel pickup')),
+          FilledButton(onPressed: ready ? () => _command('confirm_rider') : null, child: const Text("Yes, I'll Be There")),
+          OutlinedButton(onPressed: ready ? _cancelPickup : null, child: const Text('No, Cancel Pickup')),
         ],
         if (record['riderConfirmed'] == true && record['driverConfirmed'] != true)
           const Text('Your response is confirmed. Waiting for your driver to depart.'),
@@ -743,7 +756,7 @@ class _RideScreenState extends State<RideScreen> {
           const Text('Please make your way to the pickup spot.'),
         if (atPickup && eligible == participant) const Text('Waiting for the Bluetooth pickup handshake.'),
         if (!canConfirm || record['riderConfirmed'] == true)
-          TextButton(onPressed: ready ? _cancelPickup : null, child: const Text('Cancel pickup')),
+          TextButton(onPressed: ready ? _cancelPickup : null, child: const Text('Cancel Pickup')),
       ],
       if (waitingLate) ...[
         Text(current == 'missed' ? 'Your scheduled pickup was missed.' : pickupEta > 0 ? 'Your maximum waiting threshold has been reached.${erAvailable ? '' : ' Updated ETA: $pickupEtaLabel.'}' : 'Your estimated pickup time has passed.'),
@@ -753,7 +766,7 @@ class _RideScreenState extends State<RideScreen> {
         if (!erAvailable && grace != null && grace > 0) ...[
           Text('Emergency Ride Home available in ${grace ~/ 60}:${(grace % 60).toString().padLeft(2, '0')}'),
           OutlinedButton(onPressed: ready ? () => _command('skip_grace') : null,
-            child: const Text('Demo: skip remaining grace period')),
+            child: const Text('Demo: Skip Remaining Grace Period')),
         ],
         if (erAvailable) FilledButton(onPressed: ready ? _openErh : null,
           child: const Text('Emergency Ride Home')),
@@ -765,15 +778,15 @@ class _RideScreenState extends State<RideScreen> {
         const Text('Emergency Ride Home options may be available. Eligibility is not guaranteed.'),
         if (erAvailable) FilledButton(onPressed: ready ? _openErh : null,
           child: const Text('Emergency Ride Home')),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Return to main menu')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Return to Main Menu')),
       ],
       if (recoveryArchived && (riderDriverCancelled || current == 'missed' || current == 'cancelled')) ...[
         Text(current == 'cancelled' ? 'Your response has been recorded. You can continue to the next demo.' : 'The driver’s commute has ended. Your recovery options remain available.'),
-        OutlinedButton(onPressed: ready ? _finishRecovery : null, child: const Text('Ready for next demo')),
+        OutlinedButton(onPressed: ready ? _finishRecovery : null, child: const Text('Ready For Next Demo')),
       ],
       if (current == 'cancelled') ...[
         const Text('Your pickup has been cancelled. Emergency Ride Home is not automatically available.'),
-        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Return to main menu')),
+        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Return to Main Menu')),
       ],
       if (current == 'onboard') ...[
         const Text('Estimated time to your destination'),
@@ -786,7 +799,7 @@ class _RideScreenState extends State<RideScreen> {
       if (_error != null) Text(_error!, style: const TextStyle(color: AppColors.emergency)),
       if (current == 'completed') ...[
         Text('Simulated ride duration: ${DemoJourney.eta((record['droppedAt'] as int) - (record['pickedAt'] as int))}'),
-        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('End ride')),
+        FilledButton(onPressed: () => Navigator.pop(context), child: const Text('End Ride')),
       ],
     ]);
   }
@@ -803,6 +816,7 @@ class _RideScreenState extends State<RideScreen> {
     ));
   }
 
+  // Sum completed passenger estimates only; this is not the driver’s own savings.
   Widget _completedTotalImpact() {
     final total = CommuteImpactTotal.fromState(_state ?? {});
     if (total == null) return const SizedBox.shrink();
@@ -823,7 +837,7 @@ class _RideScreenState extends State<RideScreen> {
     child: Scaffold(
       appBar: AppBar(title: Text(isRider ? 'Rider view' : 'Driver view'), actions: [
         if (CommuteNotifications.supported)
-          IconButton(tooltip: 'Enable background commute notifications',
+          IconButton(tooltip: 'Enable Background Commute Notifications',
             icon: const Icon(Icons.notifications_active_outlined),
             onPressed: _enableCommuteNotifications),
         if (!_relayMismatch && !participationPending && !recoveryArchived && (!isRider || (!completed && status(participant) != 'cancelled')))

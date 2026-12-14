@@ -53,7 +53,7 @@ Future<void> showConnectedPopup(
             const SizedBox(height: 16),
             FilledButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Start ride'),
+              child: const Text('Start Ride'),
             ),
           ],
         ),
@@ -104,7 +104,7 @@ Future<LostAction?> showConnectionLostPopup(
             FilledButton.icon(
               onPressed: () => Navigator.pop(context, LostAction.reconnect),
               icon: const Icon(Icons.bluetooth_searching),
-              label: const Text('Try to reconnect'),
+              label: const Text('Try to Reconnect'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -123,7 +123,7 @@ Future<LostAction?> showConnectionLostPopup(
             TextButton.icon(
               onPressed: () => Navigator.pop(context, LostAction.ignore),
               icon: const Icon(Icons.check),
-              label: const Text('Ignore and complete ride'),
+              label: const Text('Ignore and Complete Ride'),
             ),
           ],
         ),

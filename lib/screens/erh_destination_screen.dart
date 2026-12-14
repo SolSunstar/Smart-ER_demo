@@ -7,6 +7,8 @@ import '../services/home_token.dart';
 import '../theme.dart';
 import 'erh_tracking_screen.dart';
 
+String _destinationLabel(String name) => name == 'Other destination' ? 'Other Destination' : name;
+
 class ErhDestinationScreen extends StatefulWidget {
   final String relayUrl;
   final String participant;
@@ -42,6 +44,8 @@ class _ErhDestinationScreenState extends State<ErhDestinationScreen> {
     super.dispose();
   }
 
+  // A changed destination invalidates the old result. Home uses the protected
+  // token read from the device; a free-text destination is not automatically verified.
   Future<void> _choose() async {
     final choice = await showDialog<Map<String, dynamic>>(
       context: context, builder: (context) => SimpleDialog(
@@ -50,7 +54,7 @@ class _ErhDestinationScreenState extends State<ErhDestinationScreen> {
             SimpleDialogOption(onPressed: () => Navigator.pop(context, item),
               child: Padding(padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(item['name'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(_destinationLabel(item['name'] as String), style: const TextStyle(fontWeight: FontWeight.bold)),
                   Text(item['detail'] as String, style: const TextStyle(fontSize: 12)),
                 ]))),
         ]));
@@ -75,6 +79,8 @@ class _ErhDestinationScreenState extends State<ErhDestinationScreen> {
     if (_needsAddress) 'destinationText': _address.text.trim(),
     if (_isHome && _homeToken != null) 'homeToken': _homeToken!.token};
 
+  // Booking is a simulation. The relay rechecks the reason, destination, token
+  // and fare cap; reopening a booking must not create another one.
   Future<void> _book() async {
     if (_busy || _result == null || _selected == null) return;
     final existing = _result!['existingBooking'] == true;
@@ -104,6 +110,8 @@ class _ErhDestinationScreenState extends State<ErhDestinationScreen> {
     }
   }
 
+  // Submit the selected destination and original reason together. Do not send
+  // a UI-selected eligibility level: the relay computes the combined result.
   Future<void> _verify() async {
     if (_busy || _loadingHome || _selected == null || (_needsAddress && _address.text.trim().isEmpty)) return;
     FocusScope.of(context).unfocus();
@@ -147,7 +155,7 @@ class _ErhDestinationScreenState extends State<ErhDestinationScreen> {
         const Text('Choose a destination connected to your emergency commute. Your eligibility will be assessed together with the destination. A listed station is not a guarantee of funding or train availability.'),
         const SizedBox(height: 16),
         OutlinedButton(onPressed: _busy || _loadingHome ? null : _choose,
-          child: Text(_selected?['name'] as String? ?? 'Choose destination')),
+          child: Text(_destinationLabel(_selected?['name'] as String? ?? 'Choose Destination'))),
         if (_selected != null) Text(_selected!['detail'] as String),
         if (_isHome) ...[
           const SizedBox(height: 18),
@@ -169,7 +177,7 @@ class _ErhDestinationScreenState extends State<ErhDestinationScreen> {
         ],
         const SizedBox(height: 16),
         FilledButton(onPressed: _busy || _loadingHome || _selected == null || (_needsAddress && _address.text.trim().isEmpty) ? null : _verify,
-          child: Text(_busy ? 'Assessing request…' : 'Verify destination and check eligibility')),
+          child: Text(_busy ? 'Assessing Request…' : 'Verify Destination and Check Eligibility')),
         if (_error != null && _result == null) Text(_error!),
         if (_result != null) ...[
           const SizedBox(height: 16),
@@ -202,7 +210,7 @@ class _ErhDestinationScreenState extends State<ErhDestinationScreen> {
                   _result!['fareQuote'] is Map && _result!['fareQuote']['withinCap'] == true)) ...[
                 const SizedBox(height: 12),
                 FilledButton(onPressed: _busy ? null : _book,
-                  child: Text(_result!['existingBooking'] == true ? 'View simulated ride' : 'Request simulated Uber ride')),
+                  child: Text(_result!['existingBooking'] == true ? 'View Simulated Ride' : 'Request Emergency Ride Home')),
               ],
               const SizedBox(height: 12),
               if (_error != null) Text(_error!),

@@ -38,6 +38,8 @@ def assess(*, reason, connection, profile, rider, driver_reason=None,
                 'simulationOnly': True, 'dispatchAuthorized': False}
     review = lambda message: result(2, message)
     deny = lambda message: result(3, message)
+    # Level 3 covers explicit exclusions. Uncertain evidence falls back to
+    # Level 2 (self-pay and existing reimbursement review), not automatic funding.
     if not profile['registered'] or not profile['participating_workplace']:
         return deny('This commuter is not registered with a participating workplace.')
     if not profile['sustainable_travel_today']:

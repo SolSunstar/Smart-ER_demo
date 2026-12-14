@@ -22,7 +22,7 @@ Future<void> openAssessment(WidgetTester tester, http.Client client, {
 }
 
 Future<void> selectReason(WidgetTester tester, String id) async {
-  await tester.tap(find.text('Choose a reason'));
+  await tester.tap(find.text('Choose a Reason'));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text(erhReasons[id]!));
   await tester.tap(find.text(erhReasons[id]!));
@@ -50,7 +50,7 @@ void main() {
     'level': level, 'destinationVerified': true, 'message': 'Destination verified',
     'eligibilityMessage': message}), 200);
   Future<void> chooseDestination(WidgetTester tester, String name) async {
-    final button = find.text('Choose destination');
+    final button = find.text('Choose Destination');
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
   }
   Future<void> verifyDestination(WidgetTester tester) async {
-    final button = find.text('Verify destination and check eligibility');
+    final button = find.text('Verify Destination and Check Eligibility');
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -78,7 +78,7 @@ void main() {
       });
       await openAssessment(tester, client);
       await selectReason(tester, 'carpool_partner_unavailable');
-      await tester.tap(find.text('Continue to destination'));
+      await tester.tap(find.text('Continue to Destination'));
       await tester.pumpAndSettle();
       for (final label in cases.values) {
         expect(find.text(label), findsNothing);
@@ -101,7 +101,7 @@ void main() {
     });
     await openAssessment(tester, client);
     await selectReason(tester, 'other');
-    final button = find.widgetWithText(FilledButton, 'Continue to destination');
+    final button = find.widgetWithText(FilledButton, 'Continue to Destination');
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
     await tester.enterText(find.byType(TextField), 'Fictional event');
     await tester.pumpAndSettle();
@@ -145,7 +145,7 @@ void main() {
     expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isFalse);
     expect(tester.testTextInput.isVisible, isFalse);
     expect(tester.widget<TextField>(field).controller!.text, 'Fictional event');
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue to destination')).onPressed, isNotNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue to Destination')).onPressed, isNotNull);
 
     // The rider can reopen the field and continue editing normally.
     await tester.tap(field);
@@ -156,13 +156,13 @@ void main() {
   testWidgets('requires explicit transit answer before assessment', (tester) async {
     final client = MockClient((_) async => throw StateError('Unexpected request'));
     await openAssessment(tester, client);
-    await tester.tap(find.text('Choose a reason'));
+    await tester.tap(find.text('Choose a Reason'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(erhReasons['carpool_partner_unavailable']!));
     await tester.pumpAndSettle();
-    final button = find.widgetWithText(FilledButton, 'Continue to destination');
+    final button = find.widgetWithText(FilledButton, 'Continue to Destination');
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Planned connection'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Planned Connection'));
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
   });
@@ -172,7 +172,7 @@ void main() {
       jsonEncode({'error': 'Wrong trip; reopen the eligibility screen'}), 409));
     await openAssessment(tester, client);
     await selectReason(tester, 'carpool_partner_unavailable');
-    await tester.tap(find.text('Continue to destination'));
+    await tester.tap(find.text('Continue to Destination'));
     await tester.pumpAndSettle();
     expect(find.text('Wrong trip; reopen the eligibility screen'), findsOneWidget);
     expect(find.text(cases[1]!), findsNothing);
@@ -186,7 +186,7 @@ void main() {
       ? options() : finalResult(2, message: resultMessage));
     await openAssessment(tester, client, size: const Size(360, 640));
     await selectReason(tester, 'carpool_partner_unavailable');
-    final button = find.text('Continue to destination');
+    final button = find.text('Continue to Destination');
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -230,11 +230,11 @@ void main() {
     });
     await openAssessment(tester, client);
     await selectReason(tester, 'carpool_partner_unavailable');
-    await tester.tap(find.text('Continue to destination'));
+    await tester.tap(find.text('Continue to Destination'));
     await tester.pumpAndSettle();
     expect(find.text(cases[1]!), findsNothing);
     await chooseDestination(tester, 'Downsview Park GO');
-    await tester.tap(find.text('Verify destination and check eligibility'));
+    await tester.tap(find.text('Verify Destination and Check Eligibility'));
     await tester.pumpAndSettle();
     expect(find.text('Verified GO station'), findsOneWidget);
     expect(find.text('Level 2 — Manual review required'), findsOneWidget);
@@ -246,7 +246,7 @@ void main() {
   Future<void> openHome(WidgetTester tester, http.Client client) async {
     await openAssessment(tester, client);
     await selectReason(tester, 'carpool_partner_unavailable');
-    await tester.tap(find.text('Continue to destination'));
+    await tester.tap(find.text('Continue to Destination'));
     await tester.pumpAndSettle();
     await chooseDestination(tester, 'Home');
   }
@@ -270,7 +270,7 @@ void main() {
     await openHome(tester, client);
     expect(find.byType(TextField), findsNothing);
     expect(find.text('No registered Home Token available.'), findsOneWidget);
-    final button = find.widgetWithText(FilledButton, 'Verify destination and check eligibility');
+    final button = find.widgetWithText(FilledButton, 'Verify Destination and Check Eligibility');
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -303,7 +303,7 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       expect(find.text('12 Demo Home Lane (fictional)'), findsOneWidget);
       expect(find.text(testToken), findsNothing);
-      final button = find.widgetWithText(FilledButton, 'Verify destination and check eligibility');
+      final button = find.widgetWithText(FilledButton, 'Verify Destination and Check Eligibility');
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
@@ -322,7 +322,7 @@ void main() {
     });
     await openAssessment(tester, client);
     await selectReason(tester, 'missed_transit_only');
-    await tester.tap(find.text('Continue to destination'));
+    await tester.tap(find.text('Continue to Destination'));
     await tester.pumpAndSettle();
     expect(find.text(cases[3]!), findsNothing);
     await chooseDestination(tester, 'Downsview Park GO');
@@ -340,7 +340,7 @@ void main() {
     });
     await openAssessment(tester, client);
     await selectReason(tester, 'carpool_partner_unavailable');
-    await tester.tap(find.text('Continue to destination'));
+    await tester.tap(find.text('Continue to Destination'));
     await tester.pumpAndSettle();
     await chooseDestination(tester, 'North York Civic Centre');
     await verifyDestination(tester);
@@ -380,11 +380,11 @@ void main() {
     });
     await openAssessment(tester, client);
     await selectReason(tester, 'carpool_partner_unavailable');
-    await tester.tap(find.text('Continue to destination'));
+    await tester.tap(find.text('Continue to Destination'));
     await tester.pumpAndSettle();
     await chooseDestination(tester, 'North York Civic Centre');
     await verifyDestination(tester);
-    final request = find.text('Request simulated Uber ride');
+    final request = find.text('Request Emergency Ride Home');
     expect(request, findsOneWidget);
     await tester.ensureVisible(request);
     await tester.tap(request);
@@ -393,11 +393,11 @@ void main() {
     expect(find.text('Reference: SIM-demo'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    final finish = find.text('Return to emergency ride');
+    final finish = find.text('Return to Emergency Ride');
     await tester.ensureVisible(finish);
     await tester.tap(finish);
     await tester.pumpAndSettle();
-    expect(find.text('View simulated ride'), findsOneWidget);
+    expect(find.text('View Simulated Ride'), findsOneWidget);
   });
 
   testWidgets('Level 2 fare over cap uses existing reimbursement process', (tester) async {
@@ -412,13 +412,13 @@ void main() {
     });
     await openAssessment(tester, client);
     await selectReason(tester, 'carpool_partner_unavailable');
-    await tester.tap(find.text('Continue to destination'));
+    await tester.tap(find.text('Continue to Destination'));
     await tester.pumpAndSettle();
     await chooseDestination(tester, 'North York Civic Centre');
     await verifyDestination(tester);
     expect(find.text(cases[2]!), findsOneWidget);
     expect(find.textContaining('existing ERH reimbursement process'), findsOneWidget);
-    expect(find.text('Request simulated Uber ride'), findsNothing);
+    expect(find.text('Request Emergency Ride Home'), findsNothing);
   });
 
 }

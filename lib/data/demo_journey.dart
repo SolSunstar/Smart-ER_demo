@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:latlong2/latlong.dart';
 
 /// Approximate demo waypoints; not GPS or a routing/navigation service.
+/// Fixed demonstration itinerary and geometry. Indices are shared with the
+/// Python relay; changing stop order also requires updating the relay and tests.
 class DemoJourney {
   static const arboretumPickupName = 'Arboretum pickup';
   static const names = [
@@ -36,6 +38,7 @@ class DemoJourney {
   static List<LatLng> route(int start, int end) => [
     for (var i = start; i < end; i++) ...legs[i],
   ];
+  // Join the pre-defined leg geometry when intermediate stops are skipped.
   static List<LatLng> legBetween(int start, int end) {
     if (end == start + 1) return legs[start];
     if (start == 0 && end == 2) {
@@ -85,7 +88,7 @@ class DemoJourney {
   }
   /// Departure and five-minute approach headings are deliberately distinct.
   static String pickupApproachHeading(int seconds) => seconds < 300
-      ? 'Your driver is approaching' : 'Your driver is on their way';
+      ? 'Your Carpool is almost at the Pick Up' : 'Your driver is on their way';
 
   static String eta(int seconds) {
     if (seconds <= 0) return 'Now';

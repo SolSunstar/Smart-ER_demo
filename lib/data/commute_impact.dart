@@ -126,6 +126,8 @@ class CommuteImpact {
       totalKm += km;
       allocatedKm += km / occupants;
     }
+    // Convert the allocated route distance into litres, then compare with
+    // the assumed solo journey. Convert savings to CAD and tailpipe CO2.
     final litresPerKm = parameters.litresPer100Km / 100;
     final allocatedFuel = allocatedKm * litresPerKm;
     final soloFuel = soloKm * litresPerKm;
@@ -163,6 +165,8 @@ class CommuteImpactTotal {
       return rider is Map && rider['status'] == 'completed';
     }).length;
     if (completedCount != records.length) return null;
+    // Sum unrounded passenger estimates, not the vehicle’s net savings.
+    // Negative time savings are retained when the carpool takes longer.
     var co2 = 0.0;
     var fuel = 0.0;
     var seconds = 0;

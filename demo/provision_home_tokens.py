@@ -44,6 +44,8 @@ def adb_call(adb, serial, *args, payload=None):
     return completed.stdout
 
 
+# Simulate staff approval using fictional labels and a newly generated secret.
+# The phone receives the credential, while the registry receives only its hash.
 def issue(adb, participant, serial, records):
     token, reference = registry.new_credential(participant)
     payload = json.dumps({'participant': participant, 'token': token,

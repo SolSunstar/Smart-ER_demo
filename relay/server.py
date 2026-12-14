@@ -15,7 +15,7 @@ import erh_dispatch
 from demo_submissions import SubmissionStore
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-RELAY_PROTOCOL = 'phase6d-dispatch-v1'
+RELAY_PROTOCOL = 'phase7-demo-v1'
 
 PARTICIPANTS = ('D-001', 'R-001', 'R-002')
 RIDERS = PARTICIPANTS[1:]
@@ -29,17 +29,23 @@ GRACE = 300
 MAX_DELAY = 300
 CONFIRM_WINDOW = 300
 ARRIVAL_NOTICE_WINDOW = 300  # Simulated seconds before each individual pickup.
-NOTICE_SKIP_LEAD = 5  # Real seconds to wait after skipping to the alert threshold.
+NOTICE_SKIP_LEAD = 5  # Legacy alert-only command.
+PICKUP_DEMO_LEAD = 10  # Five seconds for notification polling before BLE becomes eligible.
 # Wall-clock seconds, not simulated journey time.
 RESET_MIN_WAIT = 10
 RESET_FALLBACK = 45
 
+# The authoritative state machine for one simulated commute. All mutations
+# from HTTP requests and periodic reset work are serialized with TRIP.lock.
+# Participant IDs are demo identifiers, not authenticated user identities.
 class Trip:
     def __init__(self, clock=time.monotonic):
         self.clock = clock
         self.lock = threading.Lock()
         self.reset()
 
+    # Allocate a fresh trip identity and new per-rider state. A driver reset
+    # must not discard an unresolved archived recovery session.
     def reset(self, preserve_recovery=False):
         if not preserve_recovery:
             self.recovery_trip = None
@@ -196,6 +202,8 @@ class Trip:
         return {(0, 2): 780, (0, 3): 900, (0, 4): 1080,
                 (1, 3): 900, (1, 4): 1080, (2, 4): 1020}.get((start, target), DURATIONS[target])
 
+    # Advance to the next required stop, skipping cancelled pickups and
+    # excluding their drop-offs. Visited stops remain useful for impact estimates.
     def _next_leg(self, reached=True):
         if reached and self.stage in DURATIONS and self.visited[-1] != self.stage:
             self.visited.append(self.stage)
@@ -229,6 +237,8 @@ class Trip:
         self.messages.append({'id': uuid.uuid4().hex, 'from': sender, 'to': recipient, 'text': text, 'kind': kind})
         self.messages = self.messages[-200:]
 
+    # Simulated time drives ETAs, wait thresholds and automatic stop changes;
+    # it is distinct from the monotonic clock used to advance the simulation.
     def _advance_time(self, seconds):
         if self.stage not in DURATIONS:
             return
@@ -279,6 +289,7 @@ class Trip:
         return self.durations[self.stage] - self.leg_elapsed if self.stage in DURATIONS else 0
 
     @property
+    # Exactly one waiting rider is eligible for a pickup handshake at a time.
     def eligible(self):
         token = PICKUPS.get(self.stage)
         if token and self.remaining <= 5:
@@ -334,6 +345,8 @@ class Trip:
         return (participant in RIDERS and self.riders[participant]['status'] == 'waiting'
                 and not self.riders[participant]['riderConfirmed'])
 
+    # Build the participant’s view. Mask departure and cancellation context
+    # while participation is pending, even if the driver has already cancelled.
     def snapshot(self, participant):
         self.tick()
         self._check_max_wait()
@@ -368,6 +381,8 @@ class Trip:
                 'eligibleRider': None if awaiting else self.eligible, 'riders': riders,
                 'online': [p for p in PARTICIPANTS if now - self.seen.get(p, -1e9) <= 6]}
 
+    # Android background monitors receive bounded alerts from this view.
+    # Suppress departure/cancellation alerts until the rider has responded.
     def notifications(self, participant):
         state = self.snapshot(participant)
         titles = {'rider_confirmed': 'Pickup confirmed', 'rider_cancelled': 'Pickup cancelled',
@@ -404,8 +419,8 @@ class Trip:
                     and record['driverConfirmed'] and record['riderConfirmed']
                     and 0 < record['pickupEta'] <= ARRIVAL_NOTICE_WINDOW):
                 alerts.append({'id': f'arriving-soon-{participant}',
-                               'title': 'Driver arriving soon',
-                               'body': 'Your driver is approx. 5 min away.',
+                               'title': 'Carpool arriving soon',
+                               'body': 'Your Carpool is almost at the Pick Up',
                                'kind': 'arriving_soon'})
             if record['erAvailable'] and not self._awaiting_response(participant):
                 alerts.append({'id': 'erh-available', 'title': 'Emergency Ride Home available',
@@ -505,6 +520,11 @@ class Trip:
                     or data.get('riderToken') != notice['riderToken']):
                 return 409, {'error': 'Arrival notification skip unavailable; refresh state'}
             self._advance_time(notice['secondsUntilNotice'] - NOTICE_SKIP_LEAD)
+            self.revision += 1
+        elif action == 'skip_next_pickup' and self.stage in PICKUPS:
+            if self.remaining <= PICKUP_DEMO_LEAD:
+                return 409, {'error': 'Already approaching the pickup'}
+            self._advance_time(self.remaining - PICKUP_DEMO_LEAD)
             self.revision += 1
         elif action == 'skip' and self.stage in DURATIONS:
             if self.stage in PICKUPS and self.remaining <= 5:
@@ -636,6 +656,8 @@ class Trip:
                      'fareQuote': fare,
                      'existingBooking': participant in self.erh_bookings}
 
+    # Per-rider idempotent booking: verify the combined decision again rather
+    # than trusting the previously displayed result. No actual payment or ride.
     def erh_book(self, participant, data):
         if participant not in RIDERS:
             return 403, {'error': 'Only riders can request emergency transportation'}
@@ -723,6 +745,8 @@ class Trip:
         return 200, {'granted': owner == claim,
                      'elapsedSeconds': record['droppedAt'] - record['pickedAt']}
 
+    # Record the two independent BLE reports for the current eligible pickup.
+    # Only their agreement transitions the passenger to onboard.
     def pickup(self, participant, data):
         self.tick()
         token = data.get('riderToken')
@@ -829,6 +853,8 @@ Automatically refreshes every 3 seconds. Reset submissions between demonstration
             state = TRIP.view(participant, notifications=self.path == '/notifications')
         self.reply(200, state)
 
+    # This endpoint is laptop-only and requires the dashboard form token.
+    # Reset only the submission store, never the active commute or Home Tokens.
     def reset_demo_submissions(self):
         if self.client_address[0] != '127.0.0.1':
             return self.reply(403, {'error': 'Reset is available on the laptop only'})

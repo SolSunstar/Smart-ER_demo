@@ -3,9 +3,25 @@
 param(
     [switch]$Watch,
     [ValidateRange(2, 60)] [int]$IntervalSeconds = 3,
-    [string[]]$Serials = @('DRIVER_DEVICE_SERIAL', 'RIDER1_DEVICE_SERIAL', 'RIDER2_DEVICE_SERIAL')
+    [string[]]$Serials = @()
 )
 $ErrorActionPreference = 'Stop'
+
+# Personal ADB identifiers are intentionally excluded from the public source.
+# Explicit -Serials (including single-device deployment) takes precedence.
+if ($Serials.Count -eq 0) {
+    $configPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'demo/config.json'
+    if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
+        throw 'Create demo/config.json from demo/config.example.json and enter your own device serials.'
+    }
+    $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+    $Serials = @($config.devices | ForEach-Object { [string]$_.serial })
+}
+if ($Serials.Count -eq 0 -or @($Serials | Where-Object {
+        $_ -notmatch '^[A-Za-z0-9._:-]+$' -or $_ -like 'YOUR_*_ADB_SERIAL'
+    }).Count -ne 0 -or @($Serials | Select-Object -Unique).Count -ne $Serials.Count) {
+    throw 'Supply distinct, valid ADB serials in demo/config.json or via -Serials.'
+}
 $adbCommand = Get-Command adb -ErrorAction SilentlyContinue
 if ($adbCommand) { $adb = $adbCommand.Source }
 else {
@@ -20,6 +36,8 @@ else {
 
 $mappingPattern = '^\s*(?:\S+\s+)?tcp:8765\s+tcp:8765\s*$'
 
+# USB fallback maps the phone’s local port to the laptop/desktop relay.
+# LAN mode does not require this ADB reverse mapping.
 function Ensure-RelayMapping([string]$serial) {
     try {
         $lines = @(& $adb -s $serial reverse --list 2>&1)

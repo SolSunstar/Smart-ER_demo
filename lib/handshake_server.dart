@@ -6,6 +6,8 @@ import 'services/proximity_service.dart';
 import 'data/ride_completion.dart';
 
 
+/// Transport for demo evidence reports, separate from trip-state synchronization.
+/// Local HTTP is restricted to the configured demo relay; external mode uses HTTPS.
 class HandshakeServer {
   // SERVER CONFIGURATION
   // Replace the endpoint through --dart-define at build time.
@@ -135,6 +137,8 @@ class DemoHandshakeSubmission {
 // RIDE COMPLETION SUBMISSION
 // This remains separate from BLE and navigation. The phone reports only
 // fictional participant tokens and simulated elapsed ride time, not location.
+/// Obtain the relay claim before reporting a completed passenger ride.
+/// Driver and rider reports are distinct; elapsed time comes from relay state.
 class DemoCompletionSubmission {
   static final Map<String, Future<String>> _submissions = {};
 
@@ -211,6 +215,8 @@ class DemoCompletionSubmission {
 
 /// A single driver-side cancellation event for the entire affected commute.
 /// Reserve it with the relay before POSTing; no locations or names are sent.
+/// Submit one whole-commute cancellation report using the relay’s claim.
+/// Do not transmit emergency explanations, Home Tokens or residential addresses.
 class DemoCancellationSubmission {
   static final Map<String, Future<String>> _submissions = {};
 

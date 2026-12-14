@@ -34,10 +34,40 @@ void main() {
     expect(find.text('Trip Search'), findsOneWidget);
     expect(find.text('Find Rides'), findsOneWidget);
     expect(find.byIcon(Icons.search), findsOneWidget);
-    expect(find.text('My Scheduled Rides'), findsNothing);
-    expect(find.text('Post a ride'), findsOneWidget);
-    expect(find.text('Track my own trip'), findsOneWidget);
+    expect(find.text('My Scheduled Rides'), findsOneWidget);
+    expect(find.text('Post a Ride'), findsOneWidget);
+    expect(find.text('Track My Own Trip'), findsOneWidget);
   });
+
+  testWidgets('Trip Search title is inert when held for five seconds', (tester) async {
+    await tester.pumpWidget(const SmartERApp());
+    await tester.pump();
+    final gesture = await tester.startGesture(tester.getCenter(find.text('Trip Search')));
+    await tester.pump(const Duration(seconds: 6));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Trip Search'), findsOneWidget);
+    expect(find.text('My Scheduled Rides'), findsOneWidget);
+    expect(find.text('Find Rides'), findsOneWidget);
+  });
+
+  for (final role in ['Driver', 'Rider']) {
+    testWidgets('Home scheduled shortcut opens $role', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: TripSearchScreen(
+        deviceRole: role,
+        rideScreenBuilder: (selectedRole) => Scaffold(
+          appBar: AppBar(title: Text('$selectedRole demo')),
+        ),
+      )));
+      await tester.pump();
+      await tester.tap(find.text('My Scheduled Rides'));
+      await tester.pumpAndSettle();
+      expect(find.text('$role demo'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Trip Search'), findsOneWidget);
+    });
+  }
 
   testWidgets('Find Rides opens the public menu without starting a ride',
       (tester) async {
@@ -93,7 +123,7 @@ void main() {
         ),
       ));
       await tester.pump();
-      await tester.tap(find.text('Post a ride'));
+      await tester.tap(find.text('Post a Ride'));
       await tester.pumpAndSettle();
       expect(find.textContaining('outside the Smart-ER demonstration'),
           findsOneWidget);
@@ -151,8 +181,8 @@ void main() {
   test('Approach heading changes strictly below five minutes', () {
     expect(DemoJourney.pickupApproachHeading(720), 'Your driver is on their way');
     expect(DemoJourney.pickupApproachHeading(300), 'Your driver is on their way');
-    expect(DemoJourney.pickupApproachHeading(299), 'Your driver is approaching');
-    expect(DemoJourney.pickupApproachHeading(0), 'Your driver is approaching');
+    expect(DemoJourney.pickupApproachHeading(299), 'Your Carpool is almost at the Pick Up');
+    expect(DemoJourney.pickupApproachHeading(0), 'Your Carpool is almost at the Pick Up');
   });
 
   testWidgets('Displays confirmed handshake', (tester) async {

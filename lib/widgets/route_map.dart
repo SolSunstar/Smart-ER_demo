@@ -19,6 +19,8 @@ class RouteMap extends StatelessWidget {
 
   static bool get hasBasemap => tilesEnabled || offlineBasemapEnabled;
 
+  // Prefer bundled raster imagery during offline demos. Its coordinates come
+  // from the import tool; do not change the bounds without replacing the image.
   static Widget basemapLayer() {
     if (tilesEnabled) {
       return TileLayer(
@@ -39,6 +41,8 @@ class RouteMap extends StatelessWidget {
     ]);
   }
 
+  // Preserve OpenStreetMap attribution for the saved image. A missing import
+  // deliberately falls back to a labelled schematic rather than an online fetch.
   static Widget withOfflineLabel(Widget map) => tilesEnabled ? map : Stack(
     fit: StackFit.expand,
     children: [

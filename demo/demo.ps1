@@ -52,11 +52,12 @@ function Assert-Devices($adb) {
         if (($state -join '').Trim() -ne 'device') { throw "$($device.name) is not connected and authorized." }
     }
 }
+# Fail deployment early if the relay is unreachable or its protocol is stale.
 function Assert-Relay([string]$url) {
     try { $health = Invoke-RestMethod -Uri "$url/health" -TimeoutSec 5 }
     catch { throw "Relay unavailable at $url/health. Start Relay and check your LAN IP/firewall. $($_.Exception.Message)" }
     if ($health.status -ne 'ready') { throw 'Unexpected relay health response.' }
-    if ($health.relayProtocol -ne 'phase6d-dispatch-v1') {
+    if ($health.relayProtocol -ne 'phase7-demo-v1') {
         throw 'Outdated relay. Stop the running Python relay with Ctrl+C, then start .\demo\demo.ps1 -Action Relay again before deployment.'
     }
     Write-Host "Relay ready: $url [$($health.relayProtocol)]"
@@ -99,6 +100,8 @@ try {
         'Watch' {
             & (Join-Path $root 'relay/connect_phones.ps1') -Watch -Serials @($devices.serial)
         }
+        # Each APK embeds its role, rider token and relay URL at build time.
+        # Build/install sequentially so the role-specific APK cannot be mixed up.
         'Deploy' {
             $relayUrl = Get-RelayUrl
             Assert-Relay $relayUrl

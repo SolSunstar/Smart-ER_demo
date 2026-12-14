@@ -51,7 +51,7 @@ class ArrivalSkipTests(unittest.TestCase):
             self.now += 1
             self.assertEqual(t.snapshot(rider)['riders'][rider]['pickupEta'], ARRIVAL_NOTICE_WINDOW)
             self.assertEqual(len(self.arrival(rider)), 1)
-            self.assertEqual(self.arrival(rider)[0]['body'], 'Your driver is approx. 5 min away.')
+            self.assertEqual(self.arrival(rider)[0]['body'], 'Your Carpool is almost at the Pick Up')
             self.assertIsNone(t.eligible)
             self.assertEqual(t.stage, 1)  # Both alerts before Jordan's pickup.
         self.assertIsNone(self.next_notice())
@@ -68,6 +68,31 @@ class ArrivalSkipTests(unittest.TestCase):
         self.assertEqual(self.cmd('skip')[0], 200)
         self.assertEqual(t.riders['R-001']['status'], 'completed')
         self.assertTrue(t.auto_reset_pending)
+
+    def test_direct_pickup_skip_keeps_arrival_alert_and_requires_both_ble_reports(self):
+        self.cmd('begin')
+        for rider in ('R-001', 'R-002'):
+            self.cmd('confirm_rider', rider)
+        for rider in ('R-001', 'R-002'):
+            self.assertEqual(self.cmd('skip_next_pickup')[0], 200)
+            self.assertEqual(self.trip.remaining, 10)
+            self.assertIsNone(self.trip.eligible)
+            alerts = self.arrival(rider)
+            self.assertEqual(len(alerts), 1)
+            self.assertEqual(alerts[0]['body'], 'Your Carpool is almost at the Pick Up')
+            self.assertEqual(self.cmd('skip_next_pickup')[0], 409)
+            self.now += 5
+            self.trip.tick()
+            self.assertEqual(self.trip.eligible, rider)
+            report = {'tripToken': self.trip.token, 'riderToken': rider}
+            self.assertEqual(self.trip.pickup('D-001', report)[0], 200)
+            self.assertEqual(self.trip.riders[rider]['status'], 'waiting')
+            self.assertEqual(self.trip.pickup(rider, report)[0], 200)
+            self.assertEqual(self.trip.riders[rider]['status'], 'onboard')
+        self.assertEqual(self.trip.stage, 3)
+        self.assertEqual(self.cmd('skip')[0], 200)
+        self.assertEqual(self.cmd('skip')[0], 200)
+        self.assertTrue(self.trip.auto_reset_pending)
 
     def test_cancel_first_rider_targets_remaining_rider_only(self):
         self.cmd('confirm_rider', 'R-002')

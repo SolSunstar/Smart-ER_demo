@@ -14,6 +14,8 @@ class JourneyMap extends StatelessWidget {
     required this.duration, this.riderToken, this.routeStops, this.legStart,
     this.showRiderVehicle = false});
 
+  // The driver sees the full planned route. Riders see only their own segment;
+  // the vehicle marker is restricted until pickup has been verified.
   @override
   Widget build(BuildContext context) {
     final token = riderToken;

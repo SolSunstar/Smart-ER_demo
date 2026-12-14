@@ -14,6 +14,8 @@ class SubmissionStore:
         self.records = {}
         self.retired = {}  # Bounded deduplication history for cleared reports.
 
+    # Allowlist event fields to keep tokens/addresses/explanations out of this
+    # demonstration evidence log. The key below deduplicates per reporting role.
     def add(self, data):
         if not isinstance(data, dict):
             return 400, {'error': 'Invalid submission'}

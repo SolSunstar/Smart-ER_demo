@@ -45,6 +45,8 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
+        // Flutter uses this bridge to opt into Android background monitoring.
+        // Permission and service startup are handled natively.
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_er/commute_notifications")
         channel?.setMethodCallHandler { call, result ->
             if (call.method != "start") {

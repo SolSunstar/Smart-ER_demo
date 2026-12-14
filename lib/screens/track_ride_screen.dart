@@ -70,7 +70,7 @@ class _TrackRideScreenState extends State<TrackRideScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Track my own trip')),
+      appBar: AppBar(title: const Text('Track My Own Trip')),
       body: Column(
         children: [
           Expanded(child: RouteMap(mode: _mode)),
@@ -111,7 +111,7 @@ class _TrackRideScreenState extends State<TrackRideScreen> {
                   FilledButton.icon(
                     onPressed: _running ? _stop : _start,
                     icon: Icon(_running ? Icons.stop : Icons.play_arrow),
-                    label: Text(_running ? 'Stop and log trip' : 'Start trip'),
+                    label: Text(_running ? 'Stop and Log Trip' : 'Start Trip'),
                   ),
                 ],
               ),

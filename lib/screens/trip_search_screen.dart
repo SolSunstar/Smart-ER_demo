@@ -7,7 +7,7 @@ import '../widgets/route_map.dart';
 import 'find_rides_screen.dart';
 import 'track_ride_screen.dart';
 
-/// Start screen: current demo location, travel-mode chips and three actions.
+/// Start screen: current demo location, travel-mode chips and scheduled-ride actions.
 class TripSearchScreen extends StatefulWidget {
   final Widget Function(String role) rideScreenBuilder;
 
@@ -25,6 +25,13 @@ class TripSearchScreen extends StatefulWidget {
 
 class _TripSearchScreenState extends State<TripSearchScreen> {
   TravelMode _mode = TravelMode.carpool;
+  // Both driver and rider have the same direct entry point. The installed
+  // device role selects the interface; keep the main menu as the return route.
+  void _openScheduled() {
+    Navigator.pushAndRemoveUntil<void>(context,
+      MaterialPageRoute(builder: (_) => widget.rideScreenBuilder(widget.deviceRole)),
+      (route) => route.isFirst);
+  }
 
   void _open(Widget screen) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
@@ -94,6 +101,12 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                     child: Text(DemoTrip.homeLocationName, style: const TextStyle(fontSize: 16)),
                   ),
                   const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _openScheduled,
+                    icon: const Icon(Icons.people),
+                    label: const Text('My Scheduled Rides'),
+                  ),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
@@ -116,9 +129,9 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                             minimumSize: const Size(0, 46),
                           ),
                           onPressed: () => FindRidesScreen.showOutsideDemo(
-                            context, 'Post a ride'),
+                            context, 'Post a Ride'),
                           icon: const Icon(Icons.add),
-                          label: const Text('Post a ride'),
+                          label: const Text('Post a Ride'),
                         ),
                       ),
                     ],
@@ -133,7 +146,7 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.timeline),
-                    label: const Text('Track my own trip'),
+                    label: const Text('Track My Own Trip'),
                   ),
                 ],
               ),

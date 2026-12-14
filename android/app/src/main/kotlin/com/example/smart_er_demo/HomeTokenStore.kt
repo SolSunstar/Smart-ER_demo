@@ -21,6 +21,8 @@ internal class HomeTokenStore(context: Context) {
     private val alias = "smart_er_demo_home_token_v1"
     private val references = mapOf("R-001" to "DEMO-HOME-JORDAN", "R-002" to "DEMO-HOME-TAYLOR")
 
+    // Android Keystore holds the AES key. The encrypted token file lives in
+    // noBackupFilesDir; it is not bundled into APKs or copied to cloud backups.
     private fun key(create: Boolean): SecretKey? {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = store.getKey(alias, null) as? SecretKey
@@ -43,6 +45,8 @@ internal class HomeTokenStore(context: Context) {
         return item
     }
 
+    // Import a staff-provisioned fixture and atomically replace its ciphertext.
+    // The pending plaintext is deleted only after the encrypted write succeeds.
     fun importPending(): Boolean {
         if (Build.VERSION.SDK_INT < 23) return false
         if (!pending.exists()) return true
@@ -71,6 +75,8 @@ internal class HomeTokenStore(context: Context) {
         }
     }
 
+    // Authenticate/decrypt the stored record and reject a mismatched rider.
+    // Server-side hash verification is still required for destination approval.
     fun read(participant: String): Map<String, String>? {
         if (participant !in references || !importPending()) return null
         return try {

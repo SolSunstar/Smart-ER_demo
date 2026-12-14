@@ -105,7 +105,7 @@ class ErhRiderCard extends StatelessWidget {
                       backgroundColor: AppColors.emergency),
                   onPressed: onRequest,
                   icon: const Icon(Icons.local_taxi),
-                  label: const Text('Request emergency ride'),
+                  label: const Text('Request Emergency Ride'),
                 ),
               ),
           ],

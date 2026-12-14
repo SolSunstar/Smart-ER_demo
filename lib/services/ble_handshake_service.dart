@@ -89,6 +89,8 @@ class BLEHandshakeService implements ProximityService {
     }
   }
 
+  // This confirms the local BLE exchange, not the entire pickup. The relay
+  // advances only after the driver and matching rider have reported it.
   void confirmHandshake(String riderToken) {
     if (_stopping || _controller.isClosed) {
       return;
@@ -124,6 +126,8 @@ class BLEHandshakeService implements ProximityService {
     }
   }
 
+  // Driver acts as the BLE peripheral. The advertised GATT service carries
+  // the current trip/rider exchange; driver acceptance is limited to eligibility.
   Future<void> startDriverAdvertising() async {
     debugPrint('startDriverAdvertising() called');
 
@@ -224,6 +228,8 @@ class BLEHandshakeService implements ProximityService {
     }
   }
 
+  // Rider acts as the central. Recheck eligibility before GATT operations;
+  // bounded timeouts and cleanup prevent a failed attempt from blocking pickup.
   Future<void> sendHandshakeRequest(Peripheral peripheral) async {
     if (_stopping || handshakeComplete || handshakeInProgress ||
         eligibleRider() != DemoRideRoster.localRiderToken) {
@@ -374,6 +380,8 @@ class BLEHandshakeService implements ProximityService {
     }
   }
 
+  // Proximity readings filter candidates before connection. RSSI is a noisy
+  // signal-strength estimate, not proof of physical identity or precise distance.
   Future<void> startRiderScanning() async {
     debugPrint('startRiderScanning() called');
     if (!DemoRideRoster.riderNames.containsKey(DemoRideRoster.localRiderToken)) {
@@ -464,6 +472,8 @@ class BLEHandshakeService implements ProximityService {
   }
 
   @override
+  // Cancel subscriptions and stop native BLE activity before closing events.
+  // This prevents callbacks from a disposed ride screen affecting a later trip.
   Future<void> stop() async {
     if (_stopping) {
       return;

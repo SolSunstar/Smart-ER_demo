@@ -10,6 +10,8 @@ class HomeToken {
 
   static const _channel = MethodChannel('smart_er/home_token');
 
+  // Read the native encrypted store via the platform channel. Missing or
+  // malformed credentials return null so the relay can require manual review.
   static Future<HomeToken?> read(String participant) async {
     if (!kDebugMode || kIsWeb || !['R-001', 'R-002'].contains(participant)) {
       return null;

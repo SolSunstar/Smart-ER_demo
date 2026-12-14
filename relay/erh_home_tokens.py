@@ -51,6 +51,8 @@ def record(token, reference):
             'homeReference': reference, 'active': True}
 
 
+# Validate the rider-specific active hash on every request so a staff-side
+# revocation takes effect without reinstalling the app. No address is returned.
 def verify(participant, token):
     if participant not in HOME_REFERENCES or not isinstance(token, str) or not TOKEN_PATTERN.fullmatch(token):
         return None

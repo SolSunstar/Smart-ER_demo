@@ -8,6 +8,8 @@ FARES = {
 }
 
 
+# Integer cents avoid floating-point currency errors. Unknown destinations
+# have no automatic quote; the fare cap is a configurable demo policy.
 def quote(participant, destination_id):
     cents = FARES.get(participant, {}).get(destination_id)
     if cents is None:
@@ -16,6 +18,8 @@ def quote(participant, destination_id):
             'withinCap': cents <= CAP_CENTS, 'simulationOnly': True}
 
 
+# Accelerated 45-second timeline derived from a monotonic clock. This is
+# a fictional booking status, not Uber or a GPS tracking integration.
 def tracking(booking, now):
     elapsed = max(0, int(now - booking['started']))
     if elapsed < 5:

@@ -49,6 +49,8 @@ class _ErhTrackingScreenState extends State<ErhTrackingScreen> {
     super.dispose();
   }
 
+  // Tracking is driven by the relay’s simulated timeline, not the phone clock.
+  // Polling stops at completion; no real ride provider is contacted.
   Future<void> _refresh() async {
     if (_busy || !mounted || _ride['state'] == 'completed') return;
     _busy = true;
@@ -96,7 +98,7 @@ class _ErhTrackingScreenState extends State<ErhTrackingScreen> {
         const Text('No real Uber driver, vehicle, ride or payment has been requested. Tracking is accelerated for this demonstration.'),
         const SizedBox(height: 12),
         if (_ride['state'] == 'completed')
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Return to emergency ride')),
+          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Return to Emergency Ride')),
       ]));
   }
 }

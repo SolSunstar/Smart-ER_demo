@@ -48,6 +48,8 @@ class _HandshakeConfirmationOverlayState
         .contains(_record(snapshot, token)?['status']);
   }
 
+  // Trigger only when an authoritative snapshot changes a pickup to confirmed.
+  // First-load history and duplicate snapshots must not replay the animation.
   @override
   void didUpdateWidget(covariant HandshakeConfirmationOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -80,6 +82,8 @@ class _HandshakeConfirmationOverlayState
     if (!_visible) _showNext();
   }
 
+  // Show one confirmation at a time without pausing trip progress underneath.
+  // A separate timer removes the overlay after three seconds.
   void _showNext() {
     if (_queued == 0) {
       _visible = false;

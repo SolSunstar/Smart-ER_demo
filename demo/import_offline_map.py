@@ -96,6 +96,8 @@ def validate_image(data, bounds):
     return width, height
 
 
+# Validate the image and geographic extent before writing the asset/config.
+# The exported PNG and bounds must correspond to the same map viewport.
 def install(path, bounds, root=ROOT):
     data = path.read_bytes()
     width, height = validate_image(data, bounds)

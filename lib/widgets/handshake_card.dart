@@ -133,7 +133,7 @@ class HandshakeCard extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onReconnect,
                 icon: const Icon(Icons.bluetooth_searching),
-                label: const Text('Try to reconnect'),
+                label: const Text('Try to Reconnect'),
               ),
             ],
             if (status == ProximityStatus.connected && onEndRide != null) ...[
@@ -143,7 +143,7 @@ class HandshakeCard extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onEndRide,
                   icon: const Icon(Icons.flag),
-                  label: const Text('End ride'),
+                  label: const Text('End Ride'),
                 ),
               ),
             ],

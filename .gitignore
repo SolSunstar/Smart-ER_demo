@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Private deployment credentials
+*.keystore
+*.jks
+adbkey
+adbkey.pub
+home_tokens.json
+.env

@@ -23,6 +23,8 @@ def catalogue(participant):
     ]
 
 
+# Resolve the stable ID against the server catalogue. An arbitrary address
+# is accepted only as a manual-review request, never as a verified location.
 def verify(participant, data):
     key = data.get('destinationId')
     address = data.get('destinationText', '')

@@ -10,7 +10,7 @@ import 'package:smart_er_demo/widgets/route_map.dart';
 
 Map<String, dynamic> state({required String status, required bool confirmed,
     required bool pending, bool currentProtocol = true}) => {
-  if (currentProtocol) 'relayProtocol': 'phase6d-dispatch-v1',
+  if (currentProtocol) 'relayProtocol': 'phase7-demo-v1',
   'participationPending': pending,
   'tripToken': 'DEMO-test', 'revision': 1, 'stage': pending ? 0 : 5,
   'riders': {DemoRideRoster.localRiderToken: {
@@ -40,8 +40,8 @@ void main() {
     expect(find.text('Confirm your scheduled pickup'), findsOneWidget);
     expect(find.text('Driver cancelled your ride'), findsNothing);
     expect(find.text('Emergency Ride Home'), findsNothing);
-    await tester.ensureVisible(find.text("Yes, I'll be there"));
-    await tester.tap(find.text("Yes, I'll be there"));
+    await tester.ensureVisible(find.text("Yes, I'll Be There"));
+    await tester.tap(find.text("Yes, I'll Be There"));
     await tester.pump();
     await tester.pump();
     expect(find.text('Driver cancelled your ride'), findsOneWidget);
@@ -61,10 +61,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: RideScreen(role: 'Rider', client: client)));
     await tester.pump();
     await tester.pump();
-    await tester.ensureVisible(find.text('No, cancel pickup'));
-    await tester.tap(find.text('No, cancel pickup'));
+    await tester.ensureVisible(find.text('No, Cancel Pickup'));
+    await tester.tap(find.text('No, Cancel Pickup'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Confirm ride cancellation'));
+    await tester.tap(find.text('Confirm Ride Cancellation'));
     await tester.pump();
     await tester.pump();
     expect(find.text('Pickup cancelled'), findsOneWidget);

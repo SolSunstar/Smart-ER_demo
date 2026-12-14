@@ -79,7 +79,7 @@ class CommuteNotificationService : Service() {
             .setContentText("$role • Monitoring for up to 30 minutes")
             .setContentIntent(openApp()).setOngoing(true).setOnlyAlertOnce(true)
             .setPriority(Notification.PRIORITY_LOW)
-            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop monitoring", stop).build()).build()
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop Monitoring", stop).build()).build()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -127,6 +127,8 @@ class CommuteNotificationService : Service() {
         return START_NOT_STICKY
     }
 
+    // Fetch the role-specific notification view even when Flutter is not open.
+    // The relay URL is validated as a private demo endpoint before monitoring.
     private fun fetch(url: String, participant: String): JSONObject {
         val connection = URL("${url.trimEnd('/')}/notifications").openConnection() as HttpURLConnection
         try {
@@ -142,10 +144,12 @@ class CommuteNotificationService : Service() {
         }
     }
 
+    // Match the relay protocol and suppress stale or duplicate trip alerts.
+    // These notifications are advisory; BLE eligibility comes from trip state.
     private fun deliver(url: String, participant: String, data: JSONObject) {
         // Persist delivered IDs across app reopens and monitor restarts. New trip = new namespace.
         try {
-            if (data.optString("relayProtocol") != "phase6d-dispatch-v1") {
+            if (data.optString("relayProtocol") != "phase7-demo-v1") {
                 clearTripAlerts(manager)
                 Log.w(TAG, "Outdated relay; suppressing trip alerts until updated")
                 return

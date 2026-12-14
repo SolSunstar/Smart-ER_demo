@@ -1,0 +1,23 @@
+{
+  "relayHost": "YOUR_PRIVATE_IPV4",
+  "devices": [
+    {
+      "name": "Driver device",
+      "serial": "YOUR_DRIVER_ADB_SERIAL",
+      "role": "Driver",
+      "riderToken": ""
+    },
+    {
+      "name": "Rider 1 device",
+      "serial": "YOUR_RIDER1_ADB_SERIAL",
+      "role": "Rider",
+      "riderToken": "R-001"
+    },
+    {
+      "name": "Rider 2 device",
+      "serial": "YOUR_RIDER2_ADB_SERIAL",
+      "role": "Rider",
+      "riderToken": "R-002"
+    }
+  ]
+}

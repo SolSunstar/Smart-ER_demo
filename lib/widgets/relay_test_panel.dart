@@ -125,7 +125,7 @@ class _RelayTestPanelState extends State<RelayTestPanel> {
               children: [
                 OutlinedButton(
                   onPressed: ready && !running ? () => _command('begin') : null,
-                  child: const Text('Begin test'),
+                  child: const Text('Begin Test'),
                 ),
                 OutlinedButton(
                   onPressed: ready && running ? () => _command('advance') : null,
@@ -133,7 +133,7 @@ class _RelayTestPanelState extends State<RelayTestPanel> {
                 ),
                 OutlinedButton(
                   onPressed: ready ? () => _command('reset') : null,
-                  child: const Text('Reset test'),
+                  child: const Text('Reset Test'),
                 ),
               ],
             ),

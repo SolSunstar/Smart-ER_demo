@@ -14,11 +14,11 @@ void main() {
 
   test('unrelated cleartext endpoints cannot receive demo reports', () {
     for (final endpoint in [
-      'http://192.168.137.2:8765/demo/submissions',
+      'http://10.23.45.2:8765/demo/submissions',
       '$relay/elsewhere',
       '$relay/demo/submissions?extra=1',
       'http://example.com/demo/submissions',
-      'http://10.23.45.1:9999/demo/submissions',
+      'http://10.23.45.2:9999/demo/submissions',
     ]) {
       expect(HandshakeServer.submissionUri(endpoint, relay), isNull);
     }
